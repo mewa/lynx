@@ -56,7 +56,8 @@ defmodule Lynx do
   When you write a law, Lynx will translate all functions and all of its dependencies
   to Lean. Modules are translated following a clear rule:
 
-  * Erlang modules become `Erlang.module_name` in Lean
+  * Erlang modules become `Erlang.module_name` in Lean. A name that Lean does not
+    accept as an identifier is escaped, so Gleam's `gleam@int` becomes `Erlang.«gleam@int»`
   * Elixir modules become `Elixir.ModuleName` in Lean
   * Function names are have the shape `«fun/arity»`
 

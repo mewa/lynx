@@ -32,7 +32,16 @@
 module_name(Module) ->
     case atom_to_binary(Module, utf8) of
         <<"Elixir.", _/binary>> = Name -> Name;
-        Name -> <<"Erlang.", Name/binary>>
+        Name -> <<"Erlang.", (name_segment(Name))/binary>>
+    end.
+
+%% A module name that is not a Lean identifier, such as the gleam@int of a
+%% Gleam module, is escaped as one segment: Erlang.«gleam@int».
+-spec name_segment(binary()) -> binary().
+name_segment(Name) ->
+    case re:run(Name, ~"^[A-Za-z_][A-Za-z0-9_]*$", [{capture, none}]) of
+        match -> Name;
+        nomatch -> <<"«"/utf8, Name/binary, "»"/utf8>>
     end.
 
 -spec to_definitions(cerl:c_module()) ->

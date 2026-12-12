@@ -272,6 +272,34 @@ defmodule Lynx.CoreToLeanjTest do
     refute Map.has_key?(functions, {:"example:helper", 1})
   end
 
+  test "escapes module names that are not Lean identifiers" do
+    call = fn module ->
+      :cerl.c_call(:cerl.c_atom(module), :cerl.c_atom(:max), [:cerl.c_var(0)])
+    end
+
+    for {module, name} <- [
+          {:other, "Erlang.other"},
+          {:"Elixir.Enum", "Elixir.Enum"},
+          {:gleam@int, "Erlang.«gleam@int»"},
+          {:"my-module", "Erlang.«my-module»"},
+          {:"1module", "Erlang.«1module»"}
+        ] do
+      assert {:ok,
+              %{
+                {:entry, 1} => %{
+                  translation: %{
+                    "body" => %{
+                      "kind" => "remote_call",
+                      "module" => ^name,
+                      "name" => "max",
+                      "args" => [%{"name" => 0}]
+                    }
+                  }
+                }
+              }, _} = translate(definitions([definition(:entry, call.(module))]))
+    end
+  end
+
   test "spawning a literal function with arguments spawns an anonymous closure over them" do
     args = :cerl.c_cons(:cerl.c_var(0), :cerl.c_cons(:cerl.c_atom(:ok), :cerl.c_nil()))
 
